@@ -45,11 +45,14 @@ INSTALLED_APPS = [
 # Backend xác thực bằng Bearer JWT, không dùng session đăng nhập trình duyệt.
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "shared.middleware.security.SecurityHeadersMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+if DEBUG and env_bool("QUERY_DEBUG", False):
+    MIDDLEWARE.insert(0, "shared.middleware.query_debug.QueryDebugMiddleware")
 ROOT_URLCONF = "core.urls"
 # Backend thuần API: không có template engine hoặc giao diện HTML.
 TEMPLATES = []
@@ -145,7 +148,18 @@ CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS")
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "formatters": {"standard": {"format": "{asctime} {levelname} {name}: {message}", "style": "{"}},
-    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "standard"}},
+    "filters": {
+        "sensitive_data_filter": {
+            "()": "shared.logging.SensitiveDataFilter",
+        },
+    },
+    "formatters": {"standard": {"format": "{asctime} [{levelname}] {name}: {message}", "style": "{"}},
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "standard",
+            "filters": ["sensitive_data_filter"],
+        }
+    },
     "root": {"handlers": ["console"], "level": os.getenv("LOG_LEVEL", "INFO")},
 }
